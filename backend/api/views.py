@@ -54,7 +54,7 @@ def calculer_ordonnancement(request, id):
     scheduler = MPMScheduler(projet, taches, dependances)
     resultats = scheduler.calculer()
     
-    # Sauvegarde des résultats dans les objets
+    # Sauvegarde des résultats
     for tache in taches:
         tache.save()
     
@@ -62,12 +62,14 @@ def calculer_ordonnancement(request, id):
     projet.chemin_critique = ','.join(resultats['chemin_critique'])
     projet.save()
     
-    # Retourner les résultats
+    # Sérialisation
     taches_serializer = TacheSerializer(taches, many=True)
+    dependances_serializer = DependanceSerializer(dependances, many=True)
     
     return Response({
         'projet': ProjetSerializer(projet).data,
         'taches': taches_serializer.data,
+        'dependances': dependances_serializer.data,  # CRUCIAL pour les flèches !
         'resultats': resultats
     })
 
@@ -120,7 +122,6 @@ def ajouter_dependance(request, projet_id):
     data = request.data.copy()
     data['projet'] = projet.id
     
-    # Vérifier que les tâches existent
     try:
         tache_source = Tache.objects.get(id=data['tache_source'], projet=projet)
         tache_cible = Tache.objects.get(id=data['tache_cible'], projet=projet)

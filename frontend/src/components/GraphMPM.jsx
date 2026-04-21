@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useEffect } from 'react';
+import { useMemo, useEffect } from 'react';
 import ReactFlow, {
   Controls,
   Background,
@@ -6,70 +6,95 @@ import ReactFlow, {
   MiniMap,
   useNodesState,
   useEdgesState,
+  Handle,
+  Position,
 } from 'react-flow-renderer';
 import 'react-flow-renderer/dist/style.css';
 
-// Composant de nœud MPM avec cercle divisé en 4 quadrants
+// Composant de nœud MPM
 const MPMNode = ({ data }) => {
-  const { nom, duree, debut_tot, fin_tot, debut_tard, fin_tard, marge, est_critique } = data;
+  const { nom, duree, tot, tard, fin_tot, fin_tard, marge, est_critique, estSpeciale } = data;
+  
+  // Style spécial pour Début et Fin (toujours critiques)
+  if (estSpeciale) {
+    return (
+      <div className="relative" style={{ width: 100, height: 100 }}>
+        <Handle type="target" position={Position.Top} id="top" style={{ background: '#ef4444', width: 8, height: 8 }} />
+        <Handle type="source" position={Position.Bottom} id="bottom" style={{ background: '#ef4444', width: 8, height: 8 }} />
+        
+        <div className="w-24 h-24 rounded-full shadow-lg flex flex-col items-center justify-center border-2 bg-gradient-to-r from-red-500 to-red-600 border-red-700 text-white">
+          <div className="font-bold text-lg">{nom}</div>
+          <div className="text-xs opacity-80">Durée: {duree}</div>
+        </div>
+        
+        {tot !== undefined && tot !== null && (
+          <>
+            <div className="absolute -top-4 -left-4 w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold border bg-red-200 border-red-500 text-red-700">
+              {tot}
+            </div>
+            <div className="absolute -top-4 -right-4 w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold border bg-red-200 border-red-500 text-red-700">
+              {tard}
+            </div>
+            <div className="absolute -bottom-4 -left-4 w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold border bg-red-200 border-red-500 text-red-700">
+              {fin_tot}
+            </div>
+            <div className="absolute -bottom-4 -right-4 w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold border bg-red-200 border-red-500 text-red-700">
+              {fin_tard}
+            </div>
+          </>
+        )}
+        
+        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-yellow-400 text-red-700 whitespace-nowrap">
+          🔥 CRITIQUE
+        </div>
+      </div>
+    );
+  }
   
   return (
-    <div className="relative" style={{ width: 120, height: 120 }}>
-      {/* Cercle principal */}
+    <div className="relative" style={{ width: 140, height: 140 }}>
+      <Handle type="target" position={Position.Top} id="top" style={{ background: '#333', width: 8, height: 8 }} />
+      <Handle type="source" position={Position.Bottom} id="bottom" style={{ background: '#333', width: 8, height: 8 }} />
+      
       <div 
-        className={`w-28 h-28 rounded-full border-4 shadow-lg flex flex-col items-center justify-center
+        className={`w-36 h-36 rounded-full border-2 shadow-md flex flex-col items-center justify-center
           ${est_critique 
-            ? 'bg-red-100 border-red-500' 
-            : 'bg-blue-100 border-blue-500'}`}
-        style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}
+            ? 'bg-red-50 border-red-500' 
+            : 'bg-blue-50 border-blue-500'}`}
+        style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
       >
-        {/* Nom de la tâche au centre */}
-        <div className="text-center">
-          <div className={`font-bold text-xl ${est_critique ? 'text-red-700' : 'text-blue-700'}`}>
-            {nom}
-          </div>
-          <div className="text-xs text-gray-500">Durée: {duree}j</div>
+        <div className={`font-bold text-xl ${est_critique ? 'text-red-700' : 'text-blue-700'}`}>
+          {nom}
         </div>
+        <div className="text-xs text-gray-500 mt-0.5">Durée: {duree}</div>
       </div>
       
-      {/* Quadrant supérieur gauche - Date au plus tôt (début) */}
-      <div className="absolute -top-5 -left-5 w-10 h-10 bg-green-100 rounded-full flex flex-col items-center justify-center border-2 border-green-500 shadow-md">
-        <div className="text-[8px] text-green-600 font-bold">TÔT</div>
-        <div className="text-xs font-bold text-green-700">{debut_tot}</div>
+      {/* Quadrants */}
+      <div className="absolute -top-5 -left-5 w-12 h-12 bg-green-100 rounded-full flex flex-col items-center justify-center border border-green-400">
+        <div className="text-[8px] text-green-700 font-bold">TÔT</div>
+        <div className="text-sm font-bold text-green-800">{tot}</div>
+      </div>
+      <div className="absolute -top-5 -right-5 w-12 h-12 bg-orange-100 rounded-full flex flex-col items-center justify-center border border-orange-400">
+        <div className="text-[8px] text-orange-700 font-bold">TARD</div>
+        <div className="text-sm font-bold text-orange-800">{tard}</div>
+      </div>
+      <div className="absolute -bottom-5 -left-5 w-12 h-12 bg-green-100 rounded-full flex flex-col items-center justify-center border border-green-400">
+        <div className="text-[8px] text-green-700 font-bold">FIN</div>
+        <div className="text-sm font-bold text-green-800">{fin_tot}</div>
+      </div>
+      <div className="absolute -bottom-5 -right-5 w-12 h-12 bg-orange-100 rounded-full flex flex-col items-center justify-center border border-orange-400">
+        <div className="text-[8px] text-orange-700 font-bold">FIN</div>
+        <div className="text-sm font-bold text-orange-800">{fin_tard}</div>
       </div>
       
-      {/* Quadrant supérieur droit - Date au plus tard (début) */}
-      <div className="absolute -top-5 -right-5 w-10 h-10 bg-orange-100 rounded-full flex flex-col items-center justify-center border-2 border-orange-500 shadow-md">
-        <div className="text-[8px] text-orange-600 font-bold">TARD</div>
-        <div className="text-xs font-bold text-orange-700">{debut_tard}</div>
+      {/* Marge */}
+      <div className={`absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap z-10
+        ${marge === 0 ? 'bg-red-500 text-white' : 'bg-gray-500 text-white'}`}>
+        Marge = {marge}
       </div>
       
-      {/* Quadrant inférieur gauche - Fin au plus tôt */}
-      <div className="absolute -bottom-5 -left-5 w-10 h-10 bg-green-100 rounded-full flex flex-col items-center justify-center border-2 border-green-500 shadow-md">
-        <div className="text-[8px] text-green-600 font-bold">FIN</div>
-        <div className="text-xs font-bold text-green-700">{fin_tot}</div>
-      </div>
-      
-      {/* Quadrant inférieur droit - Fin au plus tard */}
-      <div className="absolute -bottom-5 -right-5 w-10 h-10 bg-orange-100 rounded-full flex flex-col items-center justify-center border-2 border-orange-500 shadow-md">
-        <div className="text-[8px] text-orange-600 font-bold">FIN</div>
-        <div className="text-xs font-bold text-orange-700">{fin_tard}</div>
-      </div>
-      
-      {/* Indicateur de marge en haut */}
-      {marge !== undefined && marge !== null && (
-        <div className={`absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-0.5 rounded-full text-xs font-bold whitespace-nowrap
-          ${marge === 0 
-            ? 'bg-red-500 text-white' 
-            : 'bg-gray-400 text-white'}`}
-        >
-          Marge: {marge}j
-        </div>
-      )}
-      
-      {/* Indicateur de chemin critique */}
       {est_critique && (
-        <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-yellow-400 text-red-600 whitespace-nowrap animate-pulse">
+        <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-bold bg-yellow-400 text-red-700 whitespace-nowrap">
           ⚠️ CRITIQUE
         </div>
       )}
@@ -79,29 +104,45 @@ const MPMNode = ({ data }) => {
 
 const GraphMPM = ({ schedule }) => {
   const { initialNodes, initialEdges } = useMemo(() => {
-    if (!schedule || !schedule.taches || schedule.taches.length === 0) {
+    if (!schedule?.taches?.length) {
       return { initialNodes: [], initialEdges: [] };
     }
     
     const tasks = schedule.taches;
-    const critical = schedule.resultats?.chemin_critique || [];
     const dependances = schedule.dependances || [];
     
-    console.log('📊 Tâches:', tasks.length);
-    console.log('🔗 Dépendances:', dependances.length);
+    // Récupérer les valeurs du backend
+    const cheminCritiqueComplet = schedule.resultats?.chemin_critique || [];
+    const dureeTotale = schedule.resultats?.duree_totale || 0;
     
-    // Positionnement automatique en grille
+    console.log("=== DONNÉES REÇUES DU BACKEND ===");
+    console.log("Chemin critique complet:", cheminCritiqueComplet);
+    
+    // Trouver les tâches sans prédécesseur et sans successeur
+    const allTaskNames = tasks.map(t => t.nom);
+    const hasPredecessor = new Set();
+    const hasSuccessor = new Set();
+    
+    dependances.forEach(dep => {
+      hasPredecessor.add(dep.tache_cible_nom);
+      hasSuccessor.add(dep.tache_source_nom);
+    });
+    
+    const tachesSansPred = allTaskNames.filter(t => !hasPredecessor.has(t));
+    const tachesSansSucc = allTaskNames.filter(t => !hasSuccessor.has(t));
+    
+    // Créer les nœuds des tâches normales
     const nodes = tasks.map((task, index) => {
-      const cols = Math.ceil(Math.sqrt(tasks.length));
-      const row = Math.floor(index / cols);
-      const col = index % cols;
+      const cols = Math.min(4, Math.ceil(Math.sqrt(tasks.length + 2)));
+      let row = Math.floor(index / cols) + 1;
+      let col = index % cols;
       
-      const debutTot = task.date_debut_plus_tot ?? 0;
-      const finTot = task.date_fin_plus_tot ?? task.duree;
-      const debutTard = task.date_debut_plus_tard ?? 0;
-      const finTard = task.date_fin_plus_tard ?? task.duree;
-      const marge = task.marge ?? 0;
-      const estCritique = critical.includes(task.nom);
+      const tot = task.date_debut_plus_tot ?? 0;
+      const fin_tot = task.date_fin_plus_tot ?? task.duree;
+      const tard = task.date_debut_plus_tard ?? 0;
+      const fin_tard = task.date_fin_plus_tard ?? task.duree;
+      const marge = task.marge ?? (tard - tot);
+      const estCritique = schedule.resultats?.chemin_critique_taches?.includes(task.nom) || false;
       
       return {
         id: task.nom,
@@ -109,49 +150,84 @@ const GraphMPM = ({ schedule }) => {
         data: {
           nom: task.nom,
           duree: task.duree,
-          debut_tot: debutTot,
-          fin_tot: finTot,
-          debut_tard: debutTard,
-          fin_tard: finTard,
+          tot: tot,
+          tard: tard,
+          fin_tot: fin_tot,
+          fin_tard: fin_tard,
           marge: marge,
           est_critique: estCritique,
+          estSpeciale: false,
         },
-        position: { 
-          x: col * 200 + 100, 
-          y: row * 200 + 100 
-        },
+        position: { x: col * 280 + 80, y: row * 250 + 80 },
       };
     });
     
-    // Créer les arêtes (dépendances)
-    const edges = dependances.map((dep, idx) => {
-      const isCritical = critical.includes(dep.tache_source_nom) && 
-                        critical.includes(dep.tache_cible_nom);
+    // Ajouter le nœud Début (toujours critique)
+    const debutNode = {
+      id: 'Déb',
+      type: 'mpmNode',
+      data: {
+        nom: 'Déb',
+        duree: 0,
+        tot: 0,
+        tard: 0,
+        fin_tot: 0,
+        fin_tard: 0,
+        marge: 0,
+        est_critique: true,
+        estSpeciale: true,
+      },
+      position: { x: 300, y: 30 },
+    };
+    
+    // Ajouter le nœud Fin (toujours critique)
+    const maxRow = Math.max(...nodes.map(n => n.position.y), 0);
+    const finNode = {
+      id: 'Fin',
+      type: 'mpmNode',
+      data: {
+        nom: 'Fin',
+        duree: 0,
+        tot: dureeTotale,
+        tard: dureeTotale,
+        fin_tot: dureeTotale,
+        fin_tard: dureeTotale,
+        marge: 0,
+        est_critique: true,
+        estSpeciale: true,
+      },
+      position: { x: 300, y: maxRow + 200 },
+    };
+    
+    nodes.push(debutNode, finNode);
+    
+    // Création des flèches
+    const edges = [];
+    
+    dependances.forEach((dep, idx) => {
+      const source = dep.tache_source_nom;
+      const target = dep.tache_cible_nom;
+      const isCritical = schedule.resultats?.chemin_critique_taches?.includes(source) && 
+                        schedule.resultats?.chemin_critique_taches?.includes(target);
       
-      // Type de lien
-      let linkLabel = '';
-      switch (dep.type_lien) {
-        case 'fin_debut': linkLabel = 'FD'; break;
-        case 'debut_debut': linkLabel = 'DD'; break;
-        case 'fin_fin': linkLabel = 'FF'; break;
-        case 'debut_fin': linkLabel = 'DF'; break;
-        default: linkLabel = '';
-      }
-      if (dep.decalage > 0) linkLabel += `+${dep.decalage}`;
-      
-      return {
-        id: `edge-${idx}`,
-        source: dep.tache_source_nom,
-        target: dep.tache_cible_nom,
-        label: linkLabel,
+      edges.push({
+        id: `e-${idx}`,
+        source: source,
+        target: target,
+        sourceHandle: 'bottom',
+        targetHandle: 'top',
+        label: 'FD',
         labelStyle: { 
           fill: isCritical ? '#ef4444' : '#64748b', 
           fontWeight: 'bold',
           fontSize: 10,
         },
+        labelBgStyle: { fill: 'white', fillOpacity: 0.9, rx: 3, ry: 3 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: isCritical ? '#ef4444' : '#64748b',
+          width: 16,
+          height: 16,
         },
         style: {
           stroke: isCritical ? '#ef4444' : '#64748b',
@@ -159,7 +235,44 @@ const GraphMPM = ({ schedule }) => {
         },
         animated: isCritical,
         type: 'smoothstep',
-      };
+      });
+    });
+    
+    // Flèches Début → tâches sans prédécesseur (toujours critiques car Déb est critique)
+    tachesSansPred.forEach((taskNom) => {
+      edges.push({
+        id: `e-deb-${taskNom}`,
+        source: 'Déb',
+        target: taskNom,
+        sourceHandle: 'bottom',
+        targetHandle: 'top',
+        label: 'FD',
+        labelStyle: { fill: '#ef4444', fontWeight: 'bold', fontSize: 10 },
+        labelBgStyle: { fill: 'white', fillOpacity: 0.9 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#ef4444', width: 16, height: 16 },
+        style: { stroke: '#ef4444', strokeWidth: 3 },
+        animated: true,
+        type: 'smoothstep',
+      });
+    });
+    
+    // Flèches tâches sans successeur → Fin (toujours critiques car Fin est critique)
+    tachesSansSucc.forEach((taskNom) => {
+      const isCritical = schedule.resultats?.chemin_critique_taches?.includes(taskNom);
+      edges.push({
+        id: `e-${taskNom}-fin`,
+        source: taskNom,
+        target: 'Fin',
+        sourceHandle: 'bottom',
+        targetHandle: 'top',
+        label: 'FD',
+        labelStyle: { fill: isCritical ? '#ef4444' : '#64748b', fontWeight: 'bold', fontSize: 10 },
+        labelBgStyle: { fill: 'white', fillOpacity: 0.9 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: isCritical ? '#ef4444' : '#64748b', width: 16, height: 16 },
+        style: { stroke: isCritical ? '#ef4444' : '#64748b', strokeWidth: isCritical ? 3 : 2 },
+        animated: isCritical,
+        type: 'smoothstep',
+      });
     });
     
     return { initialNodes: nodes, initialEdges: edges };
@@ -173,158 +286,105 @@ const GraphMPM = ({ schedule }) => {
     setEdges(initialEdges);
   }, [initialNodes, initialEdges]);
   
-  // Types de nœuds personnalisés
-  const nodeTypes = useMemo(() => ({
-    mpmNode: MPMNode,
-  }), []);
+  const nodeTypes = useMemo(() => ({ mpmNode: MPMNode }), []);
   
-  if (!schedule || !schedule.taches || schedule.taches.length === 0) {
+  if (!schedule?.taches?.length) {
     return (
-      <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-12 text-center">
-        <div className="text-7xl mb-4">📊</div>
-        <h3 className="text-xl font-bold text-yellow-800 mb-2">Aucune tâche à afficher</h3>
-        <p className="text-yellow-700">
-          Ajoutez des tâches et des dépendances, puis cliquez sur "Calculer MPM".
-        </p>
+      <div className="bg-gray-50 rounded-xl p-12 text-center border-2 border-gray-200">
+        <div className="text-6xl mb-4">📊</div>
+        <p className="text-gray-500">Calculez l'ordonnancement d'abord</p>
       </div>
     );
   }
   
+  const cheminCritiqueComplet = schedule.resultats?.chemin_critique || [];
   const stats = {
     total: schedule.taches.length,
     dependances: schedule.dependances?.length || 0,
-    critiques: schedule.taches.filter(t => schedule.resultats?.chemin_critique?.includes(t.nom)).length,
     duree: schedule.resultats?.duree_totale || 0,
   };
   
   return (
     <div className="space-y-4">
-      {/* Panneau de statistiques */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl p-3 text-center text-white shadow-lg">
-          <div className="text-2xl font-bold">{stats.total}</div>
-          <div className="text-xs">Tâches</div>
-        </div>
-        <div className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl p-3 text-center text-white shadow-lg">
-          <div className="text-2xl font-bold">{stats.dependances}</div>
-          <div className="text-xs">Dépendances</div>
-        </div>
-        <div className="bg-gradient-to-r from-red-500 to-red-600 rounded-xl p-3 text-center text-white shadow-lg">
-          <div className="text-2xl font-bold">{stats.critiques}</div>
-          <div className="text-xs">Tâches critiques</div>
-        </div>
-        <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-xl p-3 text-center text-white shadow-lg">
-          <div className="text-2xl font-bold">{stats.duree}</div>
-          <div className="text-xs">Durée totale (jours)</div>
+      {/* Statistiques */}
+      <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-200">
+        <div className="flex justify-between items-center flex-wrap gap-2">
+          <div className="text-sm text-gray-500">
+            📊 {stats.total} tâches | 🔗 {stats.dependances} dépendances
+          </div>
+          <div className="text-sm font-bold text-blue-600">
+            ⏱️ Durée totale: {stats.duree} jours
+          </div>
         </div>
       </div>
       
       {/* Le graphe */}
-      <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
-        <div style={{ height: '650px', width: '100%' }}>
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            fitView
-            fitViewOptions={{ padding: 0.2 }}
-            minZoom={0.3}
-            maxZoom={1.5}
-            defaultZoom={0.8}
-          >
-            <Controls 
-              showZoom
-              showFitView
-              showInteractive
-              position="bottom-right"
-              style={{
-                display: 'flex',
-                gap: '8px',
-                background: 'white',
-                borderRadius: '12px',
-                padding: '8px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-              }}
-            />
-            <MiniMap
-              nodeStrokeWidth={3}
-              zoomable
-              pannable
-              style={{
-                backgroundColor: '#f8fafc',
-                borderRadius: '12px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-              }}
-              nodeColor={(node) => {
-                if (node.data?.est_critique) return '#ef4444';
-                return '#3b82f6';
-              }}
-            />
-            <Background 
-              variant="dots" 
-              gap={20} 
-              size={1}
-              color="#cbd5e1"
-            />
-          </ReactFlow>
-        </div>
+      <div className="bg-white rounded-xl shadow-lg border border-gray-200" style={{ height: '650px' }}>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          fitView
+          fitViewOptions={{ padding: 0.15 }}
+          minZoom={0.3}
+          maxZoom={1.5}
+        >
+          <Controls />
+          <MiniMap />
+          <Background variant="dots" gap={20} size={1} color="#e2e8f0" />
+        </ReactFlow>
       </div>
       
       {/* Légende */}
-      <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-        <div className="font-semibold text-sm mb-3 text-gray-700">📖 Structure MPM - Cercles divisés</div>
-        <div className="flex flex-wrap gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-green-500"></div>
-            <span className="text-gray-600">TÔT = Début au plus tôt</span>
+      <div className="bg-gray-50 rounded-xl p-3 border border-gray-200">
+        <div className="flex justify-center gap-6 text-xs text-gray-500 flex-wrap">
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+            <span>Tâche normale</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-orange-500"></div>
-            <span className="text-gray-600">TARD = Début au plus tard</span>
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-3 rounded-full bg-red-500"></div>
+            <span>Tâche critique</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-3 rounded-full bg-red-600"></div>
+            <span>Début / Fin (critiques)</span>
+          </div>
+          <div className="flex items-center gap-1">
             <div className="w-6 h-0.5 bg-red-500"></div>
-            <span className="text-gray-600">Chemin critique (rouge)</span>
+            <span>Chemin critique</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-red-500"></div>
-            <span className="text-gray-600">Tâche critique</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-blue-500"></div>
-            <span className="text-gray-600">Tâche normale</span>
-          </div>
-        </div>
-        <div className="text-xs text-gray-400 mt-3">
-          FD = Fin → Début | DD = Début → Début | FF = Fin → Fin | DF = Début → Fin
         </div>
       </div>
       
-      {/* Chemin critique */}
-      {schedule.resultats?.chemin_critique?.length > 0 && (
-        <div className="bg-gradient-to-r from-red-50 to-orange-50 border border-red-200 rounded-xl p-4">
-          <div className="flex items-center gap-3 flex-wrap">
+      {/* CHEMIN CRITIQUE COMPLET AVEC DÉB ET FIN */}
+      {cheminCritiqueComplet.length > 0 && (
+        <div className="bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-4 border-2 border-red-300 shadow-md">
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-red-500 animate-pulse"></div>
-              <span className="font-bold text-red-800">🔥 CHEMIN CRITIQUE:</span>
+              <span className="font-bold text-red-700 text-sm uppercase tracking-wide">🔥 CHEMIN CRITIQUE COMPLET</span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              {schedule.resultats.chemin_critique.map((task, idx) => (
-                <span key={idx} className="flex items-center gap-1">
-                  <span className="bg-red-100 text-red-700 font-mono font-bold px-3 py-1 rounded-full">
+              {cheminCritiqueComplet.map((task, idx) => (
+                <span key={idx} className="flex items-center gap-2">
+                  <span className={`font-mono font-bold px-3 py-1 rounded-full text-sm shadow-sm
+                    ${task === 'Déb' || task === 'Fin' 
+                      ? 'bg-red-600 text-white' 
+                      : 'bg-red-100 text-red-700 border border-red-300'}`}>
                     {task}
                   </span>
-                  {idx < schedule.resultats.chemin_critique.length - 1 && (
-                    <span className="text-red-400 text-xl">→</span>
+                  {idx < cheminCritiqueComplet.length - 1 && (
+                    <span className="text-red-500 text-xl font-bold animate-pulse">→</span>
                   )}
                 </span>
               ))}
             </div>
-            <span className="text-red-600 text-sm ml-auto">
-              Durée totale: {stats.duree} jours
-            </span>
+            <div className="text-red-600 text-xs font-bold bg-red-100 px-3 py-1 rounded-full">
+              📅 Durée totale: {stats.duree} jours
+            </div>
           </div>
         </div>
       )}
